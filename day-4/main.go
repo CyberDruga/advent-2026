@@ -12,7 +12,18 @@ var (
 	debug = flag.Bool("debug", false, "Enable debug logs")
 )
 
-func getUniqueList(list []string) (result []string) {
+func GetValidLetters(list []string) (result []string) {
+
+	for _, item := range list {
+		if item != "?" {
+			result = append(result, item)
+		}
+	}
+
+	return
+}
+
+func GetUniqueLetters(list []string) (result []string) {
 	// I hate golang. Just have a Set
 	// tho they seem to be adding int recently
 	var seen = make(map[string]bool)
@@ -29,6 +40,10 @@ func getUniqueList(list []string) (result []string) {
 
 func RotateList(list []string, amount int) []string {
 
+	if len(list) <= 1 {
+		return list
+	}
+
 	var r = len(list) - amount%len(list)
 	list = append(list[r:], list[:r]...)
 
@@ -38,21 +53,13 @@ func RotateList(list []string, amount int) []string {
 
 func mod(a, b int) int { return ((a % b) + b) % b }
 
-func CheckString(str string) (pattern []string) {
+func checkAnswer(chars []string, pattern []string) bool {
 
-	var chars = strings.Split(str, "")
-
-	var letters = getUniqueList(chars)
-
-	if len(letters) == 0 {
-		letters = append(letters, "r")
+	if len(pattern) < 1 {
+		return false
 	}
 
-	pattern = letters
-
-	var p_cursor, c_cursor int
-
-	var foundValidChar = false
+	var c_cursor, p_cursor int
 
 	for {
 
@@ -66,17 +73,58 @@ func CheckString(str string) (pattern []string) {
 		var p_char = pattern[p_cursor]
 
 		switch char {
+		case p_char, "?":
+			p_cursor += 1
+			c_cursor += 1
+		default:
+			return false
+		}
+	}
 
-		case p_char:
+	return true
+}
+
+func CheckString(str string) (pattern []string) {
+
+	var chars = strings.Split(str, "")
+
+	var letters = GetValidLetters(chars)
+
+	if len(letters) == 0 {
+		letters = append(letters, "r")
+		pattern = append(pattern, "r")
+	}
+
+	var l_cursor, c_cursor, rotateAmt int
+
+	var foundValidChar = false
+
+	for {
+
+		if c_cursor >= len(chars) {
+			break
+		}
+
+		l_cursor = mod(l_cursor, len(letters))
+
+		var char = chars[c_cursor]
+		var l_char = letters[l_cursor]
+
+		switch char {
+
+		case l_char:
 			if !foundValidChar {
 				foundValidChar = true
+				rotateAmt = c_cursor
 			}
+			pattern = append(pattern, char)
 			c_cursor += 1
-			p_cursor += 1
+			l_cursor += 1
 
 		case "?":
 			if foundValidChar {
-				p_cursor += 1
+				pattern = append(pattern, l_char)
+				l_cursor += 1
 			}
 			c_cursor += 1
 
@@ -84,14 +132,14 @@ func CheckString(str string) (pattern []string) {
 			if foundValidChar {
 				pattern = append(pattern, char)
 			}
-			p_cursor = 0
+			l_cursor = 0
 			c_cursor += 1
 		}
 
-	}
+		if checkAnswer(chars, RotateList(pattern, rotateAmt)) {
+			return RotateList(pattern, rotateAmt)
+		}
 
-	if len(pattern) > len(chars) {
-		pattern = pattern[:len(chars)]
 	}
 
 	return

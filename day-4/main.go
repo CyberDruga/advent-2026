@@ -1,11 +1,21 @@
 package main
 
 import (
+	"flag"
 	"fmt"
-	"log"
 	"os"
 	"strings"
 )
+
+var (
+	verbose = flag.Bool("verbose", false, "prints verbose mode")
+)
+
+func Verbose(msg string) {
+	if *verbose {
+		fmt.Fprintln(os.Stderr, msg)
+	}
+}
 
 func mod(a, b int) int { return ((a % b) + b) % b }
 
@@ -15,7 +25,8 @@ func CheckString(str string) []string {
 
 	var length = 1
 
-	var pattern = chars[:length]
+	var pattern = make([]string, len(chars[:length]))
+	copy(pattern, chars[:length])
 
 	var c_cursor, p_cursor int
 
@@ -43,7 +54,8 @@ func CheckString(str string) []string {
 
 		case char != "?" && p_char != "?" && char != p_char:
 			length += 1
-			pattern = chars[:length]
+			pattern = make([]string, len(chars[:length]))
+			copy(pattern, chars[:length])
 			p_cursor = 0
 			c_cursor = 0
 
@@ -61,8 +73,8 @@ func main() {
 		panic("Couldn't open input.txt")
 	}
 
-	if len(os.Args) < 1 {
-		log.Println("Inform either part-one or part-two")
+	if len(os.Args) < 2 {
+		fmt.Fprintln(os.Stderr, "Inform either part-one or part-two")
 		os.Exit(1)
 	}
 
@@ -72,8 +84,13 @@ func main() {
 		var sum int
 
 		for line := range strings.SplitSeq(string(data), "\n") {
+
+			if line == "" {
+				continue
+			}
+
 			var steps = CheckString(line)
-			fmt.Printf("Pattern %-10s, steps %-10s - %d\n", line, strings.Join(steps, ""), len(steps))
+			Verbose(fmt.Sprintf("Pattern %-10s, steps %-10s - %d\n", line, strings.Join(steps, ""), len(steps)))
 			sum += len(steps)
 		}
 
@@ -81,7 +98,7 @@ func main() {
 
 	case "part-two":
 	default:
-		log.Println("Invalid argument.Only available part-one or part-two")
+		fmt.Fprintln(os.Stderr, "Invalid argument.Only available part-one or part-two")
 
 	}
 }

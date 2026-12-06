@@ -1,8 +1,8 @@
 package main
 
 import (
-	"flag"
 	"fmt"
+	flag "github.com/spf13/pflag"
 	"os"
 	"strings"
 )
@@ -15,6 +15,10 @@ func Verbose(msg string) {
 	if *verbose {
 		fmt.Fprintln(os.Stderr, msg)
 	}
+}
+
+func init() {
+	flag.Parse()
 }
 
 func mod(a, b int) int { return ((a % b) + b) % b }
@@ -97,6 +101,15 @@ func main() {
 		fmt.Printf("Total steps: \n%v\n", sum)
 
 	case "part-two":
+
+		var longString = strings.Join(strings.Split(string(data), "\n"), "")
+
+		var steps = CheckString(longString)
+
+		Verbose(fmt.Sprintf("Steps: %v", strings.Join(steps, "")))
+
+		fmt.Printf("Total steps: \n%v\n", len(steps))
+
 	default:
 		fmt.Fprintln(os.Stderr, "Invalid argument.Only available part-one or part-two")
 

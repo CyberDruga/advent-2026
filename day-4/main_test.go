@@ -15,11 +15,11 @@ func TestCheckString(t *testing.T) {
 		"??b?????":   1,
 		"???":        1,
 
-		// "vy?g???v": 5, // steps: vyvgv
-		// "o?rygr":   6,
+		"vy?g???v": 5, // steps: vyvgv
+		"o?rygr":   6,
 	}
 
-	var sum int
+	var sum, expectedSum int
 
 	for code, expect := range tests {
 
@@ -27,13 +27,15 @@ func TestCheckString(t *testing.T) {
 
 		t.Logf("testing %-10s, steps: %-10s - %d", code, strings.Join(steps, ""), len(steps))
 
+		expectedSum += expect
+
 		if len(steps) != expect {
 			t.Errorf(`FAILED: "%s" expected %d, got %d, %s`, code, expect, len(steps), strings.Join(steps, ""))
 		}
 		sum += len(steps)
 	}
 
-	if sum != 16 {
+	if sum != expectedSum {
 		t.Errorf("total expected 16, got %d", sum)
 	}
 

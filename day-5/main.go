@@ -2,8 +2,10 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -14,6 +16,10 @@ type button func(string) string
 
 var debug = flag.Bool("debug", false, "enable debug messages")
 
+func init() {
+	flag.Parse()
+}
+
 func panicIfError(err any, msg string) {
 	if err != nil {
 		panic(msg)
@@ -22,7 +28,7 @@ func panicIfError(err any, msg string) {
 
 func DebugMsg(msg string) {
 	if _, ok := os.LookupEnv("DEBUG"); ok || *debug {
-		fmt.Fprintf(os.Stderr, "DEBUG: %s\n", msg)
+		fmt.Fprintf(os.Stderr, "DEBUG: %s", msg)
 	}
 }
 
@@ -58,8 +64,6 @@ func GetButtons(str string) map[string]button {
 	var buttons = make(map[string]button)
 
 	var patterns = strings.Split(strings.ReplaceAll(str, "\n", ""), " ")
-
-	patterns = append(patterns, "[]")
 
 	for _, pattern := range patterns {
 		buttons[pattern] = ParsePattern(pattern)
@@ -159,18 +163,22 @@ func ParsePattern(pattern string) button {
 
 }
 
-func PressButtons(display string, buttons ...button) string {
+func PressButtons(display string, limit int, buttons ...button) string {
 	if len(buttons) == 0 {
 		panic("Button list should have never been zero")
 	}
 
-	display = buttons[0](display)
+	var result = buttons[0](display)
+
+	if limit == 0 || len(result) <= 4 {
+		display = result
+	}
 
 	if len(buttons) == 1 {
 		return display
 	}
 
-	return PressButtons(display, buttons[1:]...)
+	return PressButtons(display, limit, buttons[1:]...)
 }
 
 func main() {
@@ -192,6 +200,8 @@ func main() {
 
 		var buttons = GetButtons(input)
 
+		var buttonLabels = slices.Collect(maps.Keys(buttons))
+
 		var p1 = FindSingleDigit(input)
 
 		var btn1 = buttons[p1]
@@ -201,22 +211,91 @@ func main() {
 		var seen = make(map[string]bool)
 		seen[fmt.Sprintf("%d", sum)] = true
 
-		for p1, btn1 := range buttons {
-			for p2, btn2 := range buttons {
-				for p3, btn3 := range buttons {
-					var result = PressButtons("0", btn1, btn2, btn3)
-					if _, ok := seen[result]; !ok {
-						DebugMsg(fmt.Sprintf("%-7s %-7s %-7s = %s", p1, p2, p3, result))
-						sum += toInt(result)
-						seen[result] = true
-					}
-				}
+		var count = 0
+
+		for {
+
+			var counters = strings.Split(strconv.FormatInt(int64(count), len(buttons)), "")
+
+			if len(counters) > 3 {
+				break
 			}
+
+			var buttonSequence []button
+
+			for _, counter := range counters {
+				var label = buttonLabels[toInt(counter)]
+				buttonSequence = append(buttonSequence, buttons[label])
+			}
+
+			DebugMsg(fmt.Sprintf("sequence: %v\n", buttonSequence))
+
+			var result = PressButtons("0", 0, buttonSequence...)
+			if _, ok := seen[result]; !ok {
+				sum += toInt(result)
+				seen[result] = true
+			}
+			count += 1
+
 		}
 
 		fmt.Printf("Total: \n%d\n", sum)
 
 	case "part-two":
+
+		var input = string(data)
+
+		var buttons = GetButtons(input)
+
+		var buttonLabels = slices.Collect(maps.Keys(buttons))
+
+		var p1 = FindSingleDigit(input)
+
+		var btn1 = buttons[p1]
+
+		var sum = toInt(btn1("0"))
+
+		var seen = make(map[string]bool)
+		seen[fmt.Sprintf("%d", sum)] = true
+
+		var count, lastFound int
+
+		for {
+
+			var counters = strings.Split(strconv.FormatInt(int64(count), len(buttons)), "")
+
+			var buttonSequence []button
+
+			for _, counter := range counters {
+				var label = buttonLabels[toInt(counter)]
+				buttonSequence = append(buttonSequence, buttons[label])
+			}
+
+			var result = PressButtons("0", 4, buttonSequence...)
+
+			DebugMsg(fmt.Sprintf(
+				"sum: %v, pattern len: %d, last found: %d, seen len: %d, counters %s\r",
+				sum,
+				len(buttonSequence),
+				lastFound,
+				len(seen),
+				strings.Join(counters, ""),
+			))
+			if _, ok := seen[result]; !ok {
+				lastFound = len(buttonSequence)
+				sum += toInt(result)
+				seen[result] = true
+			}
+			count += 1
+
+			if len(buttonSequence)-lastFound == 2 {
+				break
+			}
+
+		}
+
+		// INFO: target for test is 35332647
+		fmt.Printf("Total: \n%d\n", sum)
 
 	default:
 		fmt.Fprint(os.Stderr, "Inform either part-one or part-two")

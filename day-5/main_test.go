@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -12,10 +13,18 @@ func TestPressButtons(t *testing.T) {
 	var input = "[4]"
 	var button = GetButtons(input)[input]
 
-	var result = PressButtons("0", button, button, button)
+	var result = PressButtons("0", 0, button, button, button)
 
 	if result != "444" {
 		t.Errorf("FAILED: expected 444, got %v ", result)
+	}
+
+	input = "[*2]"
+	button = GetButtons(input)[input]
+	result = PressButtons("4096", 4, button, button, button)
+
+	if result != "8192" {
+		t.Errorf("FAILED: expected 8192, got %v ", result)
 	}
 }
 
@@ -87,7 +96,13 @@ func TestRegexMatch(t *testing.T) {
 }
 
 func TestStuff(t *testing.T) {
-	var test = []int{1, 2, 3, 4, 5}
+	var test sync.Pool
 
-	t.Logf("test: %v", test[1:])
+	test.Put("test")
+
+	for item := test.Get(); item != nil; item = test.Get() {
+
+		t.Logf("value %v", test.Get() == nil)
+
+	}
 }

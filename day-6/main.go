@@ -349,10 +349,10 @@ func main() {
 				switch {
 
 				case slices.Contains(x, light):
-					target.x = reference.x + pos
+					target.y = reference.y - pos
 
 				case slices.Contains(y, light):
-					target.y = reference.y + pos
+					target.x = reference.x + pos
 
 				}
 			}
